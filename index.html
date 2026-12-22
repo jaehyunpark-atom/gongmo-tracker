@@ -14,7 +14,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
 input,select,button{font:inherit;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);width:100%}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{background:var(--ac);color:#fff;border:0;cursor:pointer;margin-top:10px}
 button.sec{background:var(--bg);color:var(--tx);border:1px solid var(--ln)}
-.v{font-weight:700;font-size:18px}.청약{color:var(--ok)}.보류{color:var(--warn)}.제외{color:var(--no)}
+.v{font-weight:700;font-size:18px}.청약{color:var(--ok)}.보류{color:var(--warn)}.제외{color:var(--no)}.대기{color:var(--mut)}
 .mut{color:var(--mut);font-size:13px}.warn{color:var(--warn)}ul{margin:6px 0;padding-left:18px}
 .item{border-top:1px solid var(--ln);padding:10px 0}.item:first-child{border:0}
 </style>
@@ -23,6 +23,8 @@ button.sec{background:var(--bg);color:var(--tx);border:1px solid var(--ln)}
 <main>
 <h1>공모주 균등 트래커</h1>
 <p class="mut">투자 권유가 아닌 개인 기록용 도구입니다. 기준은 검증 전 초안(2025 데이터)이고, 주문 기능은 없습니다. 기록은 이 기기 브라우저에만 저장됩니다.</p>
+
+<section class="card" id="board"><h2>지금 공모 현황</h2><div class="mut">불러오는 중…</div></section>
 
 <section class="card" id="sum"></section>
 
@@ -75,7 +77,7 @@ function renderList() {
   if (!data.length) { box.textContent = '아직 없습니다.'; return; }
   data.slice().reverse().forEach(x => {
     const i = data.indexOf(x), it = el('div', 'item');
-    it.append(el('div', 'v ' + x.verdict, `${x.verdict} · ${x.name || '(이름없음)'}`));
+    it.append(el('div', 'v ' + x.verdict, `${LBL[x.verdict] || x.verdict} · ${x.name || '(이름없음)'}`));
     it.append(el('div', 'mut', `${x.kind === 'spac' ? '스팩' : '일반주'} · 공모가 ${x.price.toLocaleString('ko-KR')}원 · 균등 ${x.shares}주 · ${x.why.join(' / ')}`));
     if (x.status === 'done') {
       const net = (x.open - x.price) * x.shares - FEE;
@@ -92,11 +94,51 @@ function renderList() {
   });
 }
 function renderAll() { renderSum(); renderList(); }
+
+const LBL = { 청약: '해도 됨', 보류: '애매', 제외: '하지마', 대기: '판정 대기', 입력필요: '입력필요' };
+const dayMs = 86400000;
+function boardVerdict(x, hist) {
+  if (x.spac) return judge({ kind: 'spac', price: x.bandLow, shares: 10, freeIfNone: true }, hist);
+  if (x.price == null || x.lockup == null) {
+    const gainLow = x.bandLow * EXPECT_RET; // 1주 기준, 밴드 하단
+    const why = [`수요예측(${x.rec}) 결과가 나와야 판정합니다 (확정공모가·확약, 청약 2~3일 전 공고)`];
+    why.push(gainLow < FEE ? `예비: 밴드 하단 기준 1주 기대이익 ${Math.round(gainLow)}원 < 수수료 ${FEE}원 → 균등 1주로는 본전 이하` : `예비: 밴드 하단 기준 1주 기대이익 약 ${Math.round(gainLow)}원`);
+    return { verdict: '대기', why };
+  }
+  return judge({ kind: 'ipo', price: x.price, lockup: x.lockup, pos: x.pos || 'top', shares: 1, freeIfNone: true }, hist);
+}
+function renderBoard(d) {
+  const box = $('board'); box.replaceChildren(el('h2', null, '지금 공모 현황'));
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const hist = (d.recentSpacOpenRet || []).map(r => ({ kind: 'spac', openRet: r }));
+  const items = d.ipos.filter(x => new Date(x.sub[1] + 'T23:59:59') >= today).sort((a, b) => a.sub[0].localeCompare(b.sub[0]));
+  box.append(el('div', 'mut', `데이터 기준일 ${d.updated}. ${d.note}`));
+  if (d.spacRecent && d.spacRecent.length) {
+    const t = d.spacRecent.map(s => `${s.name.replace('스팩', '')} 시초 ${((s.open / 2000 - 1) * 100).toFixed(0)}% / 종가 ${((s.close / 2000 - 1) * 100).toFixed(0)}%`).join(' · ');
+    box.append(el('div', 'mut', '최근 스팩 5개(공모가 2,000원 대비): ' + t));
+    box.append(el('div', 'warn', '스팩은 종가가 모두 공모가 아래였습니다. 시초가 부근에서 팔아야 이익이 납니다.'));
+  }
+  const open = items.filter(x => new Date(x.sub[0]) <= today);
+  box.append(el('div', 'v', open.length ? `청약 중 ${open.length}건` : '지금 청약 중인 공모주(상장)는 없습니다'));
+  if (!items.length) { box.append(el('div', 'mut', '예정 종목이 없습니다. 데이터를 갱신하세요.')); return; }
+  items.forEach(x => {
+    const r = boardVerdict(x, hist), it = el('div', 'item');
+    const dd = Math.ceil((new Date(x.sub[0]) - today) / dayMs);
+    const st = dd <= 0 ? '청약 중' : `D-${dd}`;
+    it.append(el('div', 'v ' + r.verdict, `${LBL[r.verdict]} · ${x.name}${x.spac ? ' (스팩)' : ''}`));
+    it.append(el('div', 'mut', `${st} · 청약 ${x.sub[0].slice(5)}~${x.sub[1].slice(5)} · 환불 ${x.refund} · 밴드 ${x.bandLow === x.bandHigh ? x.bandLow.toLocaleString('ko-KR') : x.bandLow.toLocaleString('ko-KR') + '~' + x.bandHigh.toLocaleString('ko-KR')}원 · 증거금 ${x.margin}% · ${x.lead}`));
+    const ul = el('ul'); r.why.forEach(w => ul.append(el('li', null, w))); it.append(ul);
+    const a = el('a', 'mut', '38커뮤니케이션 상세'); a.href = x.src; a.target = '_blank'; a.rel = 'noopener'; it.append(a);
+    box.append(it);
+  });
+}
+fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(renderBoard)
+  .catch(() => { $('board').replaceChildren(el('h2', null, '지금 공모 현황'), el('div', 'warn', '데이터를 불러오지 못했습니다.')); });
 $('kind').onchange = () => { $('ipoOnly').style.display = $('kind').value === 'spac' ? 'none' : ''; if ($('kind').value === 'spac') { $('price').value = 2000; $('shares').value = 10; } };
 $('go').onclick = () => {
   const e = { kind: $('kind').value, price: Number($('price').value), lockup: Number($('lockup').value), pos: $('pos').value, shares: Number($('shares').value) || 1, freeIfNone: $('free').value === '1' };
   const r = judge(e, histForJudge()), box = $('res'); box.replaceChildren();
-  box.append(el('div', 'v ' + r.verdict, r.verdict));
+  box.append(el('div', 'v ' + r.verdict, LBL[r.verdict] || r.verdict));
   const ul = el('ul'); r.why.forEach(w => ul.append(el('li', null, w))); box.append(ul);
   if (r.verdict === '입력필요') return;
   data.push({ name: $('name').value.trim(), kind: e.kind, price: e.price, shares: e.shares, verdict: r.verdict, why: r.why, status: 'open' });
