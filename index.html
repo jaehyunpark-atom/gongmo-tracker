@@ -2,26 +2,28 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>공모주 판정</title>
 <style>
-:root{--bg:#f4f6f9;--card:#fff;--tx:#17202b;--mut:#667385;--ln:#e2e7ee;--ok:#0a7a4b;--okb:#dff5ea;--wn:#9a5b00;--wnb:#fdeccf;--no:#b3261e;--nob:#fde3e1;--wt:#4b5666;--wtb:#e7ebf1}
+:root{--bg:#f4f6f9;--card:#fff;--tx:#17202b;--mut:#586476;--ln:#e2e7ee;--ok:#0a7a4b;--okb:#dff5ea;--wn:#9a5b00;--wnb:#fdeccf;--no:#b3261e;--nob:#fde3e1;--wt:#4b5666;--wtb:#e7ebf1}
 @media(prefers-color-scheme:dark){:root{--bg:#10151b;--card:#1a212a;--tx:#e9eef4;--mut:#97a4b5;--ln:#29323e;--ok:#5fd39a;--okb:#16372a;--wn:#f0b255;--wnb:#40300f;--no:#f38a82;--nob:#40201e;--wt:#b3bfce;--wtb:#27303b}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.55 system-ui,"Malgun Gothic",sans-serif}
-main{max-width:520px;margin:0 auto;padding:16px 14px 40px}
-h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--mut);font-size:14px}
-.top{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin:14px 0}
-.top b{font-size:19px}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin:10px 0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:1.0625rem/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:1.375rem;margin:4px 0 2px}.sub{color:var(--mut);font-size:.875rem}
+.top{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:16px;margin:16px 0}
+.top b{font-size:1.1875rem}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:16px;margin:12px 0}
 .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.badge{font-weight:800;font-size:16px;border-radius:999px;padding:3px 12px;white-space:nowrap}
+.badge{font-weight:700;font-size:1rem;border-radius:999px;padding:3px 12px;white-space:nowrap}
 .청약{color:var(--ok);background:var(--okb)}.보류{color:var(--wn);background:var(--wnb)}.제외{color:var(--no);background:var(--nob)}.대기{color:var(--wt);background:var(--wtb)}
-.nm{font-size:19px;font-weight:700}.tag{font-size:12px;color:var(--mut);border:1px solid var(--ln);border-radius:6px;padding:0 6px}
-.when{color:var(--mut);margin-top:4px}.line{margin-top:6px}.hint{color:var(--wn);margin-top:4px;font-size:15px}
-details{margin-top:8px;color:var(--mut);font-size:15px}summary{cursor:pointer}
-details div{margin-top:4px}a{color:inherit}
-.note{color:var(--mut);font-size:13px;margin-top:18px}
-.spac{font-size:14px;color:var(--mut);margin-top:6px}
+.nm{font-size:1.1875rem;font-weight:700}.tag{font-size:.75rem;color:var(--mut);border:1px solid var(--ln);border-radius:6px;padding:0 6px}
+.when{color:var(--mut);margin-top:4px}.line{margin-top:6px}.hint{color:var(--wn);margin-top:4px;font-size:.9375rem}
+details{margin-top:8px;color:var(--mut);font-size:.9375rem}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+details div{margin-top:4px}a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
+summary::before{content:'▸';margin-right:8px}details[open] summary::before{content:'▾'}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px;border-radius:6px}
+.note{color:var(--mut);font-size:.8125rem;margin-top:24px}
+.spac{font-size:.875rem;color:var(--mut);margin-top:6px}
 </style>
 </head>
 <body>
