@@ -1,6 +1,10 @@
 # 데이터 갱신 절차 (data.json)
-스크립트로 38커뮤니케이션을 읽지 않음(파이썬 TLS 접속이 차단됨). 브라우저형 조회(Aside/Firecrawl)로 한 번에 묻는다.
-질문 템플릿(한 번에, 표만 요청):
-> 오늘 기준 일반청약 중이거나 2주 안에 청약하는 공모주를 38커뮤니케이션과 DART에서 찾아 종목명|스팩여부|수요예측일|청약일|환불일|밴드|확정공모가|확약%|증거금률 표로만 답해줘. 설명 금지, 확인불가는 '확인불가'.
-수요예측이 끝난 종목만 확정공모가(price)·확약(lockup)·밴드 위치(pos: top/over/low/below)를 채운다. 스팩은 최근 상장 5개 시초가/종가를 spacRecent에 둔다.
-스키마: {updated,note,spacRecent:[{name,listed,open,close}],ipos:[{name,spac,rec,sub:[시작,끝],refund,bandLow,bandHigh,lead,margin,src,price?,lockup?,pos?}]}
+원칙: 내용이 빠지면 안 된다. 줄이는 건 "묻는 횟수·범위"이지 "받은 내용"이 아니다.
+
+1. `node validate.js` 실행. "조회 필요 없음"이면 조회하지 않는다(토큰 0).
+2. 나온 종목·필드만 한 번에 조회한다. 38 상세 URL(`src`)이 있으면 검색하지 말고 그 주소를 직접 읽는다.
+3. 질문 템플릿(표만, 설명 금지, 확인 못 한 칸은 '확인불가'):
+   > <종목들>의 38커뮤니케이션(또는 DART) 기준 확정공모가|확약%|밴드내 위치(상단/상단초과/하단/하단미만)를 표로만 답해줘.
+4. 응답은 자르지 않는다(`cut`, `head` 금지). 필요한 줄만 `grep 종목명`으로 고른다.
+5. 값을 data.json에 넣고 `node test.js`, `node validate.js` 재실행. 비면 그 필드만 다시 조회한다.
+6. 스키마: {updated,note,spacRecent:[{name,listed,open,close}],ipos:[{name,spac,rec,sub:[시작,끝],refund,bandLow,bandHigh,lead,margin,src,price?,lockup?,pos?}]}
