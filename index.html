@@ -110,7 +110,7 @@ function boardVerdict(x, hist) {
 function renderBoard(d) {
   const box = $('board'); box.replaceChildren(el('h2', null, '지금 공모 현황'));
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const hist = (d.recentSpacOpenRet || []).map(r => ({ kind: 'spac', openRet: r }));
+  const hist = (d.spacRecent || []).map(s => ({ kind: 'spac', openRet: s.open / 2000 - 1 }));
   const items = d.ipos.filter(x => new Date(x.sub[1] + 'T23:59:59') >= today).sort((a, b) => a.sub[0].localeCompare(b.sub[0]));
   box.append(el('div', 'mut', `데이터 기준일 ${d.updated}. ${d.note}`));
   if (d.spacRecent && d.spacRecent.length) {
